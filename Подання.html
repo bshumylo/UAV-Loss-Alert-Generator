@@ -127,6 +127,21 @@ select {
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2'/></svg>");
     background-repeat: no-repeat; background-position: right 14px center;
 }
+/* Власний список номерів (не залежить від <datalist> браузера) */
+.combo { position: relative; }
+.combo.has-list > input {
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2'/></svg>");
+    background-repeat: no-repeat; background-position: right 14px center;
+}
+.combo-menu {
+    position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 0; padding: 0; list-style: none;
+    max-height: 264px; overflow-y: auto; background: var(--white);
+    border: 1px solid var(--gray-500); border-top: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+}
+.combo-menu[hidden] { display: none; }
+.combo-menu li { padding: 10px 12px; cursor: pointer; font: 400 16px/24px var(--font-sans); color: var(--text); }
+.combo-menu li:hover, .combo-menu li.active { background: var(--paper); }
 input:disabled { background: var(--paper); color: var(--gray-500); border-style: dashed; cursor: not-allowed; }
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .check input:focus-visible {
     outline: 2px solid var(--focus); outline-offset: 2px;
@@ -224,7 +239,7 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
 <header class="site-header">
     <div class="wrap">
         <h1>Подання про втрату БпЛА</h1>
-        <span class="ver">Версія 4.0</span>
+        <span class="ver">Версія 4.1</span>
     </div>
 </header>
 
@@ -378,7 +393,12 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
                                 <span class="tip-pop" role="tooltip" id="tip-num">Номер дрона брати з бокса. Звіряти номер бокса й дрона при отриманні на складі.<br><br>Подавати лише дрони, що стали на облік.</span>
                             </span>
                         </div>
-                        <input type="text" id="propNumber" placeholder="1581..." list="propNumbersList" autocomplete="off" spellcheck="false">
+                        <div class="combo">
+                            <input type="text" id="propNumber" placeholder="1581..." autocomplete="off" spellcheck="false"
+                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="propNumbersMenu">
+                            <ul id="propNumbersMenu" class="combo-menu" role="listbox" aria-label="Номери в наявності" hidden></ul>
+                        </div>
+                        <!-- Сховище номерів для вибраної моделі. З полем не зв'язане: список показує сторінка сама. -->
                         <datalist id="propNumbersList"></datalist>
                     </div>
                     <div class="field">
@@ -446,7 +466,7 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
     </div>
 
     <footer class="footer-note">
-        Версія 4.0 · © bshumylo · <a href="https://github.com/bshumylo/UAV-Loss-Alert-Generator" target="_blank" rel="noopener noreferrer">GitHub</a> · Код — <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a> · Шрифт e-Ukraine і стиль mod.gov.ua — <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+        Версія 4.1 · © bshumylo · <a href="https://github.com/bshumylo/UAV-Loss-Alert-Generator" target="_blank" rel="noopener noreferrer">GitHub</a> · Код — <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a> · Шрифт e-Ukraine і стиль mod.gov.ua — <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
     </footer>
 </main>
 
@@ -1565,6 +1585,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         if (unitEl) unitEl.value = '';
         const dl = document.getElementById('propNumbersList');
         if (dl) dl.innerHTML = '';
+        refreshNumCombo();
         const asOfEl = document.getElementById('reyestrAsOf');
         if (asOfEl) {
             asOfEl.textContent = '';
@@ -1587,7 +1608,112 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
             o.value = it.n;
             dl.appendChild(o);
         });
+        refreshNumCombo();
     };
+
+    // ── Власний випадаючий список номерів ────────────────────────────────
+    // Браузерний <datalist> у Chrome/Brave перестав показувати номери,
+    // тому список малює сама сторінка. Дані беруться з #propNumbersList.
+    // Клік, фокус або ↓ відкривають список; цифри в полі звужують його;
+    // ↑/↓ — вибір, Enter — підставити, Esc — закрити. Ручне введення лишається.
+    let numCombo = null;
+
+    function numOptions() {
+        const dl = document.getElementById('propNumbersList');
+        if (!dl) return [];
+        return Array.prototype.map.call(dl.options, function (o) { return o.value; });
+    }
+
+    function refreshNumCombo() {
+        if (!numCombo) return;
+        numCombo.box.classList.toggle('has-list', numOptions().length > 0);
+        if (!numCombo.menu.hidden) numCombo.open();
+    }
+
+    function initNumCombo() {
+        const inp = document.getElementById('propNumber');
+        const menu = document.getElementById('propNumbersMenu');
+        if (!inp || !menu) return;
+        let shown = [];
+        let active = -1;
+        let picking = false;
+
+        function close() {
+            menu.hidden = true;
+            inp.setAttribute('aria-expanded', 'false');
+            inp.removeAttribute('aria-activedescendant');
+            active = -1;
+        }
+        function setActive(i) {
+            const lis = menu.children;
+            if (active >= 0 && lis[active]) {
+                lis[active].classList.remove('active');
+                lis[active].setAttribute('aria-selected', 'false');
+            }
+            active = i;
+            if (i >= 0 && lis[i]) {
+                lis[i].classList.add('active');
+                lis[i].setAttribute('aria-selected', 'true');
+                inp.setAttribute('aria-activedescendant', lis[i].id);
+                lis[i].scrollIntoView({ block: 'nearest' });
+            } else {
+                inp.removeAttribute('aria-activedescendant');
+            }
+        }
+        function pick(i) {
+            if (i < 0 || i >= shown.length) return;
+            inp.value = shown[i];
+            close();
+            picking = true;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            picking = false;
+        }
+        function open() {
+            const all = numOptions();
+            const q = normSN(inp.value);
+            shown = q ? all.filter(function (v) { return normSN(v).indexOf(q) !== -1; }) : all;
+            menu.innerHTML = '';
+            if (!shown.length) { close(); return; }
+            shown.forEach(function (v, i) {
+                const li = document.createElement('li');
+                li.id = 'propNumOpt' + i;
+                li.setAttribute('role', 'option');
+                li.setAttribute('aria-selected', 'false');
+                li.textContent = v;
+                // mousedown, а не click: поле не втрачає фокус до вибору
+                li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(i); });
+                menu.appendChild(li);
+            });
+            active = -1;
+            menu.hidden = false;
+            inp.setAttribute('aria-expanded', 'true');
+        }
+
+        inp.addEventListener('focus', open);
+        inp.addEventListener('click', function () { if (menu.hidden) open(); });
+        inp.addEventListener('input', function () { if (!picking) open(); });
+        inp.addEventListener('blur', close);
+        inp.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (menu.hidden) open();
+                if (shown.length && !menu.hidden) setActive(Math.min(active + 1, shown.length - 1));
+            } else if (e.key === 'ArrowUp') {
+                if (menu.hidden) return;
+                e.preventDefault();
+                setActive(Math.max(active - 1, 0));
+            } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                if (!menu.hidden && active >= 0) { e.preventDefault(); pick(active); }
+            } else if (e.key === 'Escape') {
+                if (!menu.hidden) close();
+            } else if (e.key === 'Tab') {
+                close();
+            }
+        });
+
+        numCombo = { box: inp.parentElement, menu: menu, open: open };
+        refreshNumCombo();
+    }
 
     // Після вибору номера — підставити одиницю та АКБ з реєстру
     window.onPropNumberInput = function (val) {
@@ -1731,6 +1857,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     };
 
     document.addEventListener('DOMContentLoaded', function () {
+        initNumCombo();
         loadCache();
         if (reyestr && reyestr.items && reyestr.items.length) {
             rebuildModelSelect();
