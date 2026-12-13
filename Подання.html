@@ -115,14 +115,15 @@ main.wrap { padding-top: 24px; padding-bottom: 48px; }
     .row-coords { grid-template-columns: 232px minmax(0, 1fr); margin-bottom: 0; }
     /* Номер БпЛА ширший за тип: найдовший номер (Mavic, Matrice 4T, 20 знаків) видно повністю */
     .row-drone { grid-template-columns: minmax(0, 1fr) minmax(17rem, 1.5fr) 96px; }
+    .row-qty { grid-template-columns: minmax(0, 1fr) 120px; }
 }
 
-input[type="text"], select {
+input[type="text"], input[type="number"], select {
     display: block; width: 100%; min-height: 48px; padding: 0 12px;
     border: 1px solid var(--gray-500); border-radius: 0; background: var(--white); color: var(--text);
     font: 400 16px/24px var(--font-sans);
 }
-input[type="text"]::placeholder { color: var(--gray-500); }
+input[type="text"]::placeholder, input[type="number"]::placeholder { color: var(--gray-500); }
 select {
     appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2'/></svg>");
@@ -154,7 +155,7 @@ select {
     /* підказка не розширює список: переноситься в межах ширини поля */
     white-space: normal; contain: inline-size;
 }
-input:disabled { background: var(--paper); color: var(--gray-500); border-style: dashed; cursor: not-allowed; }
+input:disabled, select:disabled { background-color: var(--paper); color: var(--gray-500); border-style: dashed; cursor: not-allowed; }
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .check input:focus-visible {
     outline: 2px solid var(--focus); outline-offset: 2px;
 }
@@ -429,9 +430,34 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
                     </div>
                 </div>
 
-                <div class="field" style="margin-top:16px;">
-                    <label for="batteryType">АКБ до БпЛА</label>
-                    <input type="text" id="batteryType" placeholder="Flight Battery" autocomplete="off">
+                <div class="row row-qty" style="margin-top:16px;">
+                    <div class="field">
+                        <label for="batteryType">АКБ до БпЛА</label>
+                        <input type="text" id="batteryType" placeholder="Flight Battery" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="batteryQty">Кількість АКБ</label>
+                        <input type="number" id="batteryQty" min="0" step="1" value="1" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="row row-qty" style="margin-top:16px;">
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="extraItem">Додаткова позиція</label>
+                            <span class="tip">
+                                <button type="button" class="tip-btn" aria-label="Підказка: додаткова позиція" aria-describedby="tip-extra" aria-expanded="false">?</button>
+                                <span class="tip-pop" role="tooltip" id="tip-extra">Необов'язково. Одна позиція з аркуша «Інше» реєстру, лише те, що в наявності.<br><br>Список з'являється після підключення реєстру.</span>
+                            </span>
+                        </div>
+                        <select id="extraItem" disabled>
+                            <option value="">— немає —</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="extraQty">Кількість</label>
+                        <input type="number" id="extraQty" min="1" step="1" value="1" inputmode="numeric" autocomplete="off" disabled>
+                    </div>
                 </div>
             </section>
 
@@ -782,6 +808,7 @@ const OBLAST_SHORT_MAP = {
             const drone = $("droneType").value;
             const batteryInput = $("batteryType");
             const unitSelect = $("unitType");
+            const qtyInput = $("batteryQty");
             const low = drone.toLowerCase();
 
             batteryInput.disabled = false;
@@ -807,6 +834,10 @@ const OBLAST_SHORT_MAP = {
                 batteryInput.value = "";
                 unitSelect.value = "шт.";
             }
+            // Кількість АКБ: 1 за замовчуванням, 0 і недоступна для БпЛА без АКБ.
+            // Значення можна змінити вручну.
+            qtyInput.value = batteryInput.disabled ? "0" : "1";
+            qtyInput.disabled = batteryInput.disabled;
         }
 
         // ── Дата й час: ввід з клавіатури + кнопки ───────────────────────────
@@ -962,7 +993,20 @@ const OBLAST_SHORT_MAP = {
             if (!subdivision) missing.push({ name: 'Підрозділ', id: 'subdivision' });
             if (!unit) missing.push({ name: 'Військова частина', id: 'unit' });
 
-            const isNoBattery = isNoBatteryType(droneType) || !String(batteryType).trim();
+            // Кількість АКБ: ціле число від 0. 0 — АКБ у тексті немає.
+            const battQtyRaw = String($("batteryQty").value).trim();
+            const battQty = /^\d+$/.test(battQtyRaw) ? parseInt(battQtyRaw, 10) : NaN;
+            const battName = String(batteryType).trim();
+            const battOff = isNoBatteryType(droneType) || $("batteryType").disabled || !battName;
+            if (!battOff && isNaN(battQty)) missing.push({ name: 'Кількість АКБ', id: 'batteryQty' });
+            const isNoBattery = battOff || !(battQty > 0);
+
+            // Додаткова позиція з аркуша «Інше» (необов'язкова, одна)
+            const exOpt = $("extraItem").selectedOptions[0];
+            const extra = (exOpt && exOpt.value) ? { m: exOpt.dataset.m || '', n: exOpt.dataset.n || '', u: exOpt.dataset.u || 'шт.' } : null;
+            const exQtyRaw = String($("extraQty").value).trim();
+            const exQty = /^\d+$/.test(exQtyRaw) ? parseInt(exQtyRaw, 10) : NaN;
+            if (extra && !(exQty > 0)) missing.push({ name: 'Кількість додаткової позиції', id: 'extraQty' });
 
             const P = [];
             P.push(dateObj ? part(formatDateUA(dateObj)) : part('[дата]', true));
@@ -977,8 +1021,16 @@ const OBLAST_SHORT_MAP = {
             else { P.push(part(' ')); P.push(part('[підрозділ в/ч]', true)); }
             P.push(part(', а саме: БпЛА ' + droneType + ' № '));
             P.push(propNumber ? part(propNumber) : part('[номер]', true));
-            if (!isNoBattery) P.push(part(' з акумуляторною батареєю ' + batteryType));
-            P.push(part(' – 1 ' + unitType + ' (СА та ППО).'));
+            if (!isNoBattery) {
+                if (battQty === 1) P.push(part(' з акумуляторною батареєю ' + battName));
+                else P.push(part(' з акумуляторними батареями ' + battName + ' у кількості ' + battQty + ' шт.'));
+            }
+            P.push(part(' – 1 ' + unitType));
+            if (extra) {
+                P.push(part(', ' + extra.m + (extra.n ? ' № ' + extra.n : '') + ' – '));
+                P.push(exQty > 0 ? part(exQty + ' ' + extra.u) : part('[кількість]', true));
+            }
+            P.push(part(' (СА та ППО).'));
 
             return {
                 parts: P,
@@ -1010,6 +1062,7 @@ const OBLAST_SHORT_MAP = {
 
         function render() {
             updateOsmLink();
+            $("extraQty").disabled = !$("extraItem").value;
             const st = collect();
             const view = $("outputView");
             view.textContent = '';
@@ -1424,6 +1477,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
     const REYESTR_KEY = 'reyestrData_v1';
     const SKIP_SHEETS = ['Ящики згоріли', 'Довідник', 'Прийом', '_Журнал прийому'];
+    // Аркуш з іншим майном: не БпЛА. Його позиції йдуть у список «Додаткова позиція».
+    const OTHER_SHEET = 'інше';
 
     // Гомогліфи: кириличні літери, що виглядають як латинські (серійники
     // подекуди набрані кирилицею — Е, В, Р, К, А тощо)
@@ -1442,7 +1497,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
     }
 
-    let reyestr = null; // { asOf: 'дд.мм.рррр', items: [{m, n, u, b}] }
+    let reyestr = null; // { asOf: 'дд.мм.рррр', items: [{m, n, u, b}], other: [{m, n, u}] }
 
     function loadCache() {
         try {
@@ -1492,34 +1547,64 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
             };
         }
 
+        // Номери стовпців за заголовками рядка 1
+        function findCols(rows) {
+            const hdr = (rows[0] || []).map(normHdr);
+            const c = { model: -1, num: -1, loss: -1, unit: -1 };
+            hdr.forEach(function (h, i) {
+                if (h === 'модель') c.model = i;
+                if (c.num === -1 && (h === 'номер' || h.indexOf('борт') === 0)) c.num = i;
+                if (h.indexOf('дата') !== -1 && h.indexOf('втрат') !== -1) c.loss = i;
+                if (c.unit === -1 && h.indexOf('од') === 0) c.unit = i;
+            });
+            return c;
+        }
+        // Рядок у наявності: «Дата втрати» порожня і немає позначки «немає в обліку»
+        function inStock(r, c) {
+            if (r[c.loss] != null && String(r[c.loss]).trim() !== '') return false;
+            return !r.some(function (v) {
+                return typeof v === 'string' && v.toLowerCase().indexOf('немає в обліку') !== -1;
+            });
+        }
+        function cell(r, i) {
+            return i !== -1 && r[i] != null ? String(r[i]).trim() : '';
+        }
+
         const items = [];
+        const other = [];
         wb.SheetNames.forEach(function (name) {
             if (SKIP_SHEETS.indexOf(name.trim()) !== -1) return;
             if (name.charAt(0) === '_') return;
             const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false });
             if (!rows.length) return;
-            const hdr = (rows[0] || []).map(normHdr);
+            const c = findCols(rows);
 
-            let iModel = -1, iNum = -1, iLoss = -1, iUnit = -1;
-            hdr.forEach(function (h, i) {
-                if (h === 'модель') iModel = i;
-                if (iNum === -1 && (h === 'номер' || h.indexOf('борт') === 0)) iNum = i;
-                if (h.indexOf('дата') !== -1 && h.indexOf('втрат') !== -1) iLoss = i;
-                if (iUnit === -1 && h.indexOf('од') === 0) iUnit = i;
-            });
-            if (iNum === -1 || iLoss === -1) return; // аркуш не схожий на облік
+            if (normHdr(name) === OTHER_SHEET) {
+                // «Інше»: потрібні «Модель» і «Дата втрати»; номер (Борт) може бути порожнім
+                if (c.model === -1 || c.loss === -1) return;
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i] || [];
+                    const model = cell(r, c.model);
+                    if (!model || !inStock(r, c)) continue;
+                    const d = dov[normModel(model)];
+                    other.push({
+                        m: (d && d.rep) ? d.rep : model,
+                        n: cell(r, c.num),
+                        u: (d && d.unit) || cell(r, c.unit) || 'шт.'
+                    });
+                }
+                return;
+            }
+
+            const iModel = c.model, iNum = c.num, iUnit = c.unit;
+            if (iNum === -1 || c.loss === -1) return; // аркуш не схожий на облік
 
             for (let i = 1; i < rows.length; i++) {
                 const r = rows[i] || [];
-                const num = (r[iNum] == null ? '' : String(r[iNum])).trim();
+                const num = cell(r, iNum);
                 if (!num) continue;
-                const lost = r[iLoss] != null && String(r[iLoss]).trim() !== '';
-                if (lost) continue;
-                // не на обліку — не подається (позначка в будь-якій колонці)
-                const offBooks = r.some(function (c) {
-                    return typeof c === 'string' && c.toLowerCase().indexOf('немає в обліку') !== -1;
-                });
-                if (offBooks) continue;
+                // втрачено або не на обліку — не подається
+                if (!inStock(r, c)) continue;
 
                 let model = iModel !== -1 && r[iModel] ? String(r[iModel]).trim() : '';
                 if (!model) model = name.trim(); // H-10: колонка порожня → назва аркуша
@@ -1536,9 +1621,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
         const dd = fileDate ? new Date(fileDate) : new Date();
         const pad = function (n) { return String(n).padStart(2, '0'); };
+        other.sort(function (a, b) {
+            return a.m.localeCompare(b.m, 'uk') || a.n.localeCompare(b.n, 'uk', { numeric: true });
+        });
         return {
             asOf: pad(dd.getDate()) + '.' + pad(dd.getMonth() + 1) + '.' + dd.getFullYear(),
-            items: items
+            items: items,
+            other: other
         };
     }
 
@@ -1581,6 +1670,37 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         }
     }
 
+    // Список «Додаткова позиція»: позиції аркуша «Інше» в наявності.
+    // Дані позиції зберігаються в data-атрибутах опції, текст подання бере їх звідти.
+    function rebuildExtraSelect() {
+        const sel = document.getElementById('extraItem');
+        if (!sel) return;
+        const prev = sel.selectedOptions[0];
+        const prevKey = prev && prev.value ? prev.value : '';
+        const list = (reyestr && Array.isArray(reyestr.other)) ? reyestr.other : [];
+        sel.innerHTML = '';
+        const none = document.createElement('option');
+        none.value = '';
+        none.textContent = list.length ? '— немає —' : '— немає позицій в аркуші «Інше» —';
+        sel.appendChild(none);
+        list.forEach(function (it) {
+            const o = document.createElement('option');
+            const label = it.m + (it.n ? ' № ' + it.n : '');
+            o.value = label;
+            o.textContent = label;
+            o.dataset.m = it.m;
+            o.dataset.n = it.n || '';
+            o.dataset.u = it.u || 'шт.';
+            sel.appendChild(o);
+        });
+        sel.disabled = !list.length;
+        if (prevKey) {
+            for (let i = 0; i < sel.options.length; i++) {
+                if (sel.options[i].value === prevKey) { sel.selectedIndex = i; break; }
+            }
+        }
+    }
+
     // Очищення локальних даних цього браузера (localStorage на file:// спільний
     // для всіх локальних HTML-файлів). Тема (appTheme) не чіпається.
     window.clearLocalData = function () {
@@ -1598,6 +1718,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         const dl = document.getElementById('propNumbersList');
         if (dl) dl.innerHTML = '';
         refreshNumCombo();
+        rebuildExtraSelect();
         const asOfEl = document.getElementById('reyestrAsOf');
         if (asOfEl) {
             asOfEl.textContent = '';
@@ -1868,6 +1989,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
                 reyestr = parseWorkbook(wb, file.lastModified);
                 saveCache();
                 rebuildModelSelect();
+                rebuildExtraSelect();
                 window.updateNumList();
                 if (typeof updateBattery === 'function') updateBattery();
                 if (typeof render === 'function') render();
@@ -1887,6 +2009,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     document.addEventListener('DOMContentLoaded', function () {
         initNumCombo();
         loadCache();
+        rebuildExtraSelect();
         if (reyestr && reyestr.items && reyestr.items.length) {
             rebuildModelSelect();
             window.updateNumList();
