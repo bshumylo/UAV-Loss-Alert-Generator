@@ -135,12 +135,18 @@ select {
     background-repeat: no-repeat; background-position: right 14px center;
 }
 .combo-menu {
-    position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 0; padding: 0; list-style: none;
-    max-height: 264px; overflow-y: auto; background: var(--white);
+    position: absolute; z-index: 30; left: 0; top: 100%; margin: 0; padding: 0; list-style: none;
+    /* Ширина за найдовшим номером, не вужча за поле: номер видно повністю */
+    min-width: 100%; width: max-content; max-width: calc(100vw - 32px);
+    max-height: 264px; overflow-y: auto; overflow-x: hidden; background: var(--white);
     border: 1px solid var(--gray-500); border-top: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
 }
 .combo-menu[hidden] { display: none; }
-.combo-menu li { padding: 10px 12px; cursor: pointer; font: 400 16px/24px var(--font-sans); color: var(--text); }
+.combo-menu li {
+    /* праворуч запас під смугу прокрутки, щоб вона не закривала кінець номера */
+    padding: 10px 32px 10px 12px; cursor: pointer; white-space: nowrap;
+    font: 400 16px/24px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text);
+}
 .combo-menu li:hover, .combo-menu li.active { background: var(--paper); }
 .combo-menu li.combo-empty { cursor: default; color: var(--gray-500); background: var(--white); }
 input:disabled { background: var(--paper); color: var(--gray-500); border-style: dashed; cursor: not-allowed; }
