@@ -113,7 +113,8 @@ main.wrap { padding-top: 24px; padding-bottom: 48px; }
 @media (min-width: 640px) {
     .row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .row-coords { grid-template-columns: 232px minmax(0, 1fr); margin-bottom: 0; }
-    .row-drone { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) 96px; }
+    /* Номер БпЛА ширший за тип: найдовший номер (Mavic, Matrice 4T, 20 знаків) видно повністю */
+    .row-drone { grid-template-columns: minmax(0, 1fr) minmax(17rem, 1.5fr) 96px; }
 }
 
 input[type="text"], select {
@@ -148,7 +149,11 @@ select {
     font: 400 16px/24px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text);
 }
 .combo-menu li:hover, .combo-menu li.active { background: var(--paper); }
-.combo-menu li.combo-empty { cursor: default; color: var(--gray-500); background: var(--white); }
+.combo-menu li.combo-empty {
+    cursor: default; color: var(--gray-500); background: var(--white);
+    /* підказка не розширює список: переноситься в межах ширини поля */
+    white-space: normal; contain: inline-size;
+}
 input:disabled { background: var(--paper); color: var(--gray-500); border-style: dashed; cursor: not-allowed; }
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .check input:focus-visible {
     outline: 2px solid var(--focus); outline-offset: 2px;
