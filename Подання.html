@@ -142,6 +142,7 @@ select {
 .combo-menu[hidden] { display: none; }
 .combo-menu li { padding: 10px 12px; cursor: pointer; font: 400 16px/24px var(--font-sans); color: var(--text); }
 .combo-menu li:hover, .combo-menu li.active { background: var(--paper); }
+.combo-menu li.combo-empty { cursor: default; color: var(--gray-500); background: var(--white); }
 input:disabled { background: var(--paper); color: var(--gray-500); border-style: dashed; cursor: not-allowed; }
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .check input:focus-visible {
     outline: 2px solid var(--focus); outline-offset: 2px;
@@ -1600,7 +1601,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         const dl = document.getElementById('propNumbersList');
         if (!dl) return;
         dl.innerHTML = '';
-        if (!reyestr || !reyestr.items) return;
+        if (!reyestr || !reyestr.items) { refreshNumCombo(); return; }
         const model = document.getElementById('droneType').value;
         reyestr.items.forEach(function (it) {
             if (it.m !== model) return;
@@ -1670,10 +1671,24 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         }
         function open() {
             const all = numOptions();
+            if (!all.length) { close(); return; }
             const q = normSN(inp.value);
-            shown = q ? all.filter(function (v) { return normSN(v).indexOf(q) !== -1; }) : all;
+            // Номер уже вибрано повністю → показати весь список, цей номер підсвітити
+            const exact = q ? all.findIndex(function (v) { return normSN(v) === q; }) : -1;
+            shown = (q && exact === -1) ? all.filter(function (v) { return normSN(v).indexOf(q) !== -1; }) : all;
             menu.innerHTML = '';
-            if (!shown.length) { close(); return; }
+            inp.removeAttribute('aria-activedescendant');
+            active = -1;
+            if (!shown.length) {
+                // Не мовчати: номери є, але жоден не збігається з введеним
+                const li = document.createElement('li');
+                li.className = 'combo-empty';
+                li.textContent = 'Немає збігів серед номерів цієї моделі (' + all.length + ')';
+                menu.appendChild(li);
+                menu.hidden = false;
+                inp.setAttribute('aria-expanded', 'true');
+                return;
+            }
             shown.forEach(function (v, i) {
                 const li = document.createElement('li');
                 li.id = 'propNumOpt' + i;
@@ -1684,11 +1699,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
                 li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(i); });
                 menu.appendChild(li);
             });
-            active = -1;
             menu.hidden = false;
             inp.setAttribute('aria-expanded', 'true');
+            if (exact !== -1) setActive(exact);
         }
 
+        // Клік по смузі прокрутки списку не повинен забирати фокус із поля
+        menu.addEventListener('mousedown', function (e) { e.preventDefault(); });
         inp.addEventListener('focus', open);
         inp.addEventListener('click', function () { if (menu.hidden) open(); });
         inp.addEventListener('input', function () { if (!picking) open(); });
@@ -1699,7 +1716,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
                 if (menu.hidden) open();
                 if (shown.length && !menu.hidden) setActive(Math.min(active + 1, shown.length - 1));
             } else if (e.key === 'ArrowUp') {
-                if (menu.hidden) return;
+                if (menu.hidden || !shown.length) return;
                 e.preventDefault();
                 setActive(Math.max(active - 1, 0));
             } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
