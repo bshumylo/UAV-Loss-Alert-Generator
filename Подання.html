@@ -1199,6 +1199,7 @@ const OBLAST_SHORT_MAP = {
             setTimeNow();
             loadOwner();
             $("batteryQty").dataset.model = '';
+            $("extraNote").textContent = ''; $("extraNote").hidden = true;
             setTimeout(function () {
                 updateBattery();
                 if (window.updateNumList) window.updateNumList();
@@ -1745,9 +1746,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
                 if (sel.options[i].value === prevKey) { sel.selectedIndex = i; kept = true; break; }
             }
         }
-        // Вибрана позиція зникла з наявності — сказати, а не мовчки прибрати з тексту
+        // Вибрана позиція зникла — сказати, а не мовчки прибрати з тексту
         if (note) {
-            note.textContent = kept ? '' : 'Позиції «' + prevLabel + '» більше немає в наявності. Її прибрано з подання.';
+            const lostFromStock = reyestr && reyestr.otherState === 'ok';
+            note.textContent = kept ? '' : lostFromStock
+                ? 'Позиції «' + prevLabel + '» більше немає в наявності. Її прибрано з подання.'
+                : 'Вибрану позицію «' + prevLabel + '» прибрано з подання: список «Інше» недоступний.';
             note.hidden = kept;
         }
     }
