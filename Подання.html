@@ -473,7 +473,7 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
                                 <span class="tip-pop" role="tooltip" id="tip-extraqty">Позиція з номером: завжди 1.<br><br>Позиція «Б/Н»: вкажіть кількість, за замовчуванням 1. Під полем видно залишок з реєстру. Якщо ввести більше, сторінка попередить.<br><br>Після подання зменшіть залишок у реєстрі вручну і натисніть «Оновити».</span>
                             </span>
                         </div>
-                        <input type="text" id="extraQty" value="1" inputmode="numeric" maxlength="3" autocomplete="off" disabled>
+                        <input type="text" id="extraQty" value="1" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="extraHint extraNote" disabled>
                     </div>
                     <p class="note" id="extraHint" aria-live="polite" hidden></p>
                     <p class="note" id="extraNote" aria-live="polite" hidden></p>
@@ -1580,7 +1580,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         const p2 = function (n) { return String(n).padStart(2, '0'); };
         const h = d.getHours();
         return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) +
-            (h === 1 || h === 11 ? ' об ' : ' о ') + p2(h) + ':' + p2(d.getMinutes());
+            (h === 11 ? ' об ' : ' о ') + p2(h) + ':' + p2(d.getMinutes());
     }
 
     function setReyestrStatus(type, msg) {
@@ -1657,11 +1657,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
             if (SKIP_SHEETS.indexOf(name.trim()) !== -1) return;
             if (name.charAt(0) === '_') return;
             const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false });
-            if (!rows.length) return;
+            // латинська «I» в назві аркуша теж підходить
+            const isOther = normHdr(name).replace(/i/g, 'і') === OTHER_SHEET;
+            if (!rows.length) { if (isOther) otherState = 'bad'; return; }
             const c = findCols(rows);
 
-            // латинська «I» в назві аркуша теж підходить
-            if (normHdr(name).replace(/i/g, 'і') === OTHER_SHEET) {
+            if (isOther) {
                 // «Інше»: потрібні «Модель» і «Дата втрати»; номер (Борт) може бути порожнім
                 if (c.model === -1 || c.loss === -1) { otherState = 'bad'; return; }
                 otherState = 'ok';
@@ -1743,16 +1744,21 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         const asOfEl = document.getElementById('reyestrAsOf');
         if (asOfEl) {
             // Одна дата: коли реєстр востаннє підключали або оновлювали.
-            // Дата збереження файлу (asOf) не показується, але й далі визначає «застаріло».
-            const at = readAtText();
+            // Старі дані в пам'яті браузера без readAt: показуємо дату файлу (asOf).
+            const at = readAtText() || reyestr.asOf || '';
             asOfEl.textContent = (at ? ' станом на ' + at : '') +
                 ' — ' + reyestr.items.length + ' в наявності';
-            // застарілі дані (понад 7 днів) — помаранчеве попередження
+            // застарілі дані: реєстр не підключали й не оновлювали понад 7 днів
+            const WEEK = 7 * 24 * 3600 * 1000;
             let stale = false;
-            const pp = String(reyestr.asOf || '').split('.');
-            if (pp.length === 3) {
-                const dAsOf = new Date(+pp[2], +pp[1] - 1, +pp[0]);
-                stale = (Date.now() - dAsOf.getTime()) > 7 * 24 * 3600 * 1000;
+            if (reyestr.readAt) {
+                stale = (Date.now() - reyestr.readAt) > WEEK;
+            } else {
+                const pp = String(reyestr.asOf || '').split('.');
+                if (pp.length === 3) {
+                    const dAsOf = new Date(+pp[2], +pp[1] - 1, +pp[0]);
+                    stale = (Date.now() - dAsOf.getTime()) > WEEK;
+                }
             }
             if (stale) {
                 asOfEl.textContent += ' — застаріло, натисніть «Оновити»';
@@ -2139,6 +2145,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         document.getElementById('extraItem').addEventListener('change', function () {
             const note = document.getElementById('extraNote');
             note.textContent = ''; note.hidden = true;
+            // інша позиція — кількість знову 1 (як «Кількість АКБ» при зміні моделі)
+            document.getElementById('extraQty').value = '1';
         });
         if (reyestr && reyestr.items && reyestr.items.length) {
             rebuildModelSelect();
