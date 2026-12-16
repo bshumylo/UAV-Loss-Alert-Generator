@@ -1036,15 +1036,17 @@ const OBLAST_SHORT_MAP = {
             else { P.push(part(' ')); P.push(part('[підрозділ в/ч]', true)); }
             P.push(part(', а саме: БпЛА ' + droneType + ' № '));
             P.push(propNumber ? part(propNumber) : part('[номер]', true));
+            // Кількість після дефіса = кількість АКБ (без АКБ — 1, як раніше)
             if (battBad) {
-                P.push(part(' з акумуляторними батареями ' + battName + ' у кількості '));
+                P.push(part(' з акумуляторними батареями ' + battName + ' – '));
                 P.push(part('[кількість АКБ]', true));
-                P.push(part(' шт.'));
+                P.push(part(' ' + unitType));
             } else if (!isNoBattery) {
-                if (battQty === 1) P.push(part(' з акумуляторною батареєю ' + battName));
-                else P.push(part(' з акумуляторними батареями ' + battName + ' у кількості ' + battQty + ' шт.'));
+                P.push(part((battQty === 1 ? ' з акумуляторною батареєю ' : ' з акумуляторними батареями ') + battName));
+                P.push(part(' – ' + battQty + ' ' + unitType));
+            } else {
+                P.push(part(' – 1 ' + unitType));
             }
-            P.push(part(' – 1 ' + unitType));
             if (extra) {
                 P.push(part(', ' + extra.m + (extra.n ? ' № ' + extra.n : '') + ' – '));
                 P.push(isNaN(exQty) ? part('[кількість]', true) : part(exQty + ' ' + extra.u));
