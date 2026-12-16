@@ -1051,7 +1051,8 @@ const OBLAST_SHORT_MAP = {
                 P.push(part(' – 1 ' + unitType));
             }
             if (extra) {
-                P.push(part(', ' + extra.m + (extra.n ? ' № ' + extra.n : '') + ' – '));
+                // додаткова позиція через « та », назва як у реєстрі
+                P.push(part(' та ' + extra.m + (extra.n ? ' № ' + extra.n : '') + ' – '));
                 P.push(isNaN(exQty) ? part('[кількість]', true) : part(exQty + ' ' + extra.u));
             }
             P.push(part(' (СА та ППО).'));
