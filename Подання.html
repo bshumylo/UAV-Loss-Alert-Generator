@@ -1571,15 +1571,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         try { localStorage.setItem(REYESTR_KEY, JSON.stringify(reyestr)); } catch (e) {}
     }
 
-    // Коли сторінка востаннє прочитала реєстр: « · оновлено ДД.ММ о ГГ:ХХ» (місцевий час).
-    // Сторінка не бачить змін у файлі Excel сама — після змін треба натиснути «Оновити».
+    // Коли сторінка востаннє прочитала реєстр (підключення або «Оновити»): «16.12 об 11:07»,
+    // місцевий час. Сторінка не бачить змін у файлі Excel сама — після змін треба «Оновити».
     function readAtText() {
         if (!reyestr || !reyestr.readAt) return '';
         const d = new Date(reyestr.readAt);
         if (isNaN(d.getTime())) return '';
         const p2 = function (n) { return String(n).padStart(2, '0'); };
-        return ' · оновлено ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) +
-            ' о ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+        const h = d.getHours();
+        return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) +
+            (h === 1 || h === 11 ? ' об ' : ' о ') + p2(h) + ':' + p2(d.getMinutes());
     }
 
     function setReyestrStatus(type, msg) {
@@ -1741,8 +1742,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         if (models.indexOf(prev) !== -1) sel.value = prev;
         const asOfEl = document.getElementById('reyestrAsOf');
         if (asOfEl) {
-            asOfEl.textContent = ' станом на ' + reyestr.asOf +
-                ' (' + reyestr.items.length + ' в наявності)' + readAtText();
+            // Одна дата: коли реєстр востаннє підключали або оновлювали.
+            // Дата збереження файлу (asOf) не показується, але й далі визначає «застаріло».
+            const at = readAtText();
+            asOfEl.textContent = (at ? ' станом на ' + at : '') +
+                ' — ' + reyestr.items.length + ' в наявності';
             // застарілі дані (понад 7 днів) — помаранчеве попередження
             let stale = false;
             const pp = String(reyestr.asOf || '').split('.');
@@ -2115,8 +2119,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
                 window.updateNumList();
                 if (typeof updateBattery === 'function') updateBattery();
                 if (typeof render === 'function') render();
-                setReyestrStatus('ok', 'Оновлено: ' + reyestr.items.length +
-                    ' БпЛА в наявності (станом на ' + reyestr.asOf + ')');
+                setReyestrStatus('ok', 'Оновлено: ' + reyestr.items.length + ' БпЛА в наявності');
                 flashRefreshBtn(true);
             } catch (err) {
                 setReyestrStatus('err', 'Помилка: ' + err.message);
