@@ -440,7 +440,13 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
                         <input type="text" id="batteryType" placeholder="Flight Battery" autocomplete="off">
                     </div>
                     <div class="field">
-                        <label for="batteryQty">Кількість АКБ</label>
+                        <div class="label-row">
+                            <label for="batteryQty">Кількість АКБ</label>
+                            <span class="tip tip-right">
+                                <button type="button" class="tip-btn" aria-label="Підказка: кількість АКБ" aria-describedby="tip-battqty" aria-expanded="false">?</button>
+                                <span class="tip-pop" role="tooltip" id="tip-battqty">Скільки АКБ втрачено разом з БпЛА. За замовчуванням 1.<br><br>2 і більше: «з акумуляторними батареями … – 2 шт.».<br><br>0: батарея не пишеться в текст.<br><br>Вампір, Кажан, FLYEYE: 0, поле недоступне.</span>
+                            </span>
+                        </div>
                         <input type="text" id="batteryQty" value="1" inputmode="numeric" maxlength="2" autocomplete="off" aria-describedby="batteryQtyNote">
                     </div>
                     <p class="note" id="batteryQtyNote" aria-live="polite" hidden></p>
@@ -452,7 +458,7 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
                             <label for="extraItem">Додаткова позиція</label>
                             <span class="tip">
                                 <button type="button" class="tip-btn" aria-label="Підказка: додаткова позиція" aria-describedby="tip-extra" aria-expanded="false">?</button>
-                                <span class="tip-pop" role="tooltip" id="tip-extra">Необов'язково. Одна позиція з аркуша «Інше» реєстру, лише те, що в наявності.<br><br>Список з'являється після підключення реєстру.</span>
+                                <span class="tip-pop" role="tooltip" id="tip-extra">Необов'язково. Одна позиція з аркуша «Інше» реєстру, лише те, що в наявності.<br><br>У тексті йде після БпЛА через «та».<br><br>Список з'являється після підключення реєстру. Після змін у реєстрі натисніть «Оновити».</span>
                             </span>
                         </div>
                         <select id="extraItem" disabled>
@@ -460,7 +466,13 @@ footer.footer-note a { color: var(--text); text-underline-offset: 2px; }
                         </select>
                     </div>
                     <div class="field">
-                        <label for="extraQty">Кількість</label>
+                        <div class="label-row">
+                            <label for="extraQty">Кількість</label>
+                            <span class="tip tip-right">
+                                <button type="button" class="tip-btn" aria-label="Підказка: кількість додаткової позиції" aria-describedby="tip-extraqty" aria-expanded="false">?</button>
+                                <span class="tip-pop" role="tooltip" id="tip-extraqty">Позиція з номером: завжди 1.<br><br>Позиція «Б/Н»: вкажіть кількість, за замовчуванням 1. Під полем видно залишок з реєстру. Якщо ввести більше, сторінка попередить.<br><br>Після подання зменшіть залишок у реєстрі вручну і натисніть «Оновити».</span>
+                            </span>
+                        </div>
                         <input type="text" id="extraQty" value="1" inputmode="numeric" maxlength="3" autocomplete="off" disabled>
                     </div>
                     <p class="note" id="extraHint" aria-live="polite" hidden></p>
