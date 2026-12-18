@@ -42,5 +42,10 @@ Other materials keep their own licenses:
 - Place names from OpenStreetMap (online search, only when the user
   enables it): (c) OpenStreetMap contributors, ODbL.
 - Built-in list of 14 615 settlements (name, oblast, coordinates): the
-  original source is not recorded in the repository history. Source and
-  licence are to be confirmed by the author.
+  author recalls taking it from an open-source website, exact site not
+  remembered. The first commit (database.json) has the structure
+  {"elements": [[lat, lon, name, oblast], ...]}, typical of an
+  OpenStreetMap / Overpass API export. Most likely origin: OpenStreetMap,
+  (c) OpenStreetMap contributors, ODbL 1.0
+  (https://www.openstreetmap.org/copyright). This is an inference, not
+  confirmed.
