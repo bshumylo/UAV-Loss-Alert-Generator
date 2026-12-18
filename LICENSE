@@ -26,8 +26,10 @@ Third-party materials
 The MIT License above covers the source code written for this project.
 Other materials keep their own licenses:
 
-- e-Ukraine font and the visual style of mod.gov.ua: not covered by the
-  MIT License and not licensed by this project. The font file is not part
+- e-Ukraine font: not covered by the MIT License. Its own licence was not
+  checked.
+- Visual style of mod.gov.ua: not covered by the MIT License and not
+  licensed by this project. The font file is not part
   of this repository; the page uses it only if it is installed on the
   user's computer. Note: mod.gov.ua labels its content "Attribution 4.0
   International", but the label links to CC BY-NC-ND 4.0
@@ -36,14 +38,16 @@ Other materials keep their own licenses:
   not assume CC BY 4.0 for site materials. The project only imitates the
   general look; it copies no text, images or font files from the site.
 - SheetJS 0.20.3 (embedded in the page): Apache License 2.0.
-  Checked: identical (sha256) to the official build at
+  Checked on 2026-12-18 (manual check, not done by CI): identical (sha256)
+  to the official build at
   https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js.
-- mgrs.js (embedded in the page): MIT License, (c) proj4js/mgrs authors.
+- mgrs.js (embedded in the page): MIT License.
 - Place names from OpenStreetMap (online search, only when the user
   enables it): (c) OpenStreetMap contributors, ODbL.
 - Built-in list of 14 615 settlements (name, oblast, coordinates): the
   author recalls taking it from an open-source website, exact site not
-  remembered. The first commit (database.json) has the structure
+  remembered. The first commit (database.json, 7 925 records; the origin of the
+  extension to 14 615 is unknown) has the structure
   {"elements": [[lat, lon, name, oblast], ...]}, typical of an
   OpenStreetMap / Overpass API export. Most likely origin: OpenStreetMap,
   (c) OpenStreetMap contributors, ODbL 1.0

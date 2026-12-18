@@ -187,7 +187,7 @@
   `node scripts/check-html.js`
   Якщо ви навмисно змінюєте CSP, змініть також `EXPECTED_CSP` у цьому скрипті.
 - Робочий процес `ci.yml` запускає обидві перевірки на кожному PR і після злиття в `main`. Назва перевірки: `Verify`.
-- До кожного випуску додається файл `SHA256SUMS`. Перевірка файлу, що ви завантажили: `sha256sum -c SHA256SUMS` (Linux) або `certutil -hashfile Podannya.html SHA256` (Windows) і порівняйте суму.
+- Починаючи з наступної версії (після 4.2) до кожного випуску додається файл `SHA256SUMS`. Файл мусить мати ім'я `Podannya.html` і лежати поруч із `SHA256SUMS`. Перевірка файлу, що ви завантажили: `sha256sum -c SHA256SUMS` (Linux) або `certutil -hashfile Podannya.html SHA256` (Windows) і порівняйте суму.
 - Гілки після злиття видаляє сам GitHub (налаштування «Automatically delete head branches»).
 
 ## Ліцензії
@@ -195,7 +195,7 @@
 - Код: MIT. Див. [LICENSE](LICENSE).
 - Шрифт e-Ukraine і стиль mod.gov.ua не входять до MIT. Сайт mod.gov.ua підписує контент як «Attribution 4.0», але посилання веде на [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) (перевірено 18.12.2026). Тому CC BY 4.0 не застосовуємо. Файлу шрифту й матеріалів сайту в репозиторії немає.
 - Вбудовані бібліотеки: SheetJS (Apache-2.0), mgrs.js (MIT). Повний перелік — у [LICENSE](LICENSE).
-- Вбудована SheetJS збігається за SHA-256 з офіційною збіркою на cdn.sheetjs.com.
-- База 14 615 населених пунктів: автор пригадує open-source сайт, точну назву не пам'ятає. Структура першого файлу (`{"elements": [[lat, lon, назва, область]]}`) типова для експорту OpenStreetMap через Overpass API. Імовірне джерело: © OpenStreetMap contributors, ODbL. Це припущення, не підтверджений факт.
+- Вбудована SheetJS збігалась за SHA-256 з офіційною збіркою на cdn.sheetjs.com на 18.12.2026 (ручна перевірка; постійно слідкує `scripts/check-sheetjs.js`).
+- База 14 615 населених пунктів: автор пригадує open-source сайт, точну назву не пам'ятає. Структура першого файлу (7 925 записів; звідки взялися решта до 14 615, невідомо) (`{"elements": [[lat, lon, назва, область]]}`) типова для експорту OpenStreetMap через Overpass API. Імовірне джерело: © OpenStreetMap contributors, ODbL. Це припущення, не підтверджений факт.
 
 Автор: bshumylo
