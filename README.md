@@ -187,12 +187,15 @@
   `node scripts/check-html.js`
   Якщо ви навмисно змінюєте CSP, змініть також `EXPECTED_CSP` у цьому скрипті.
 - Робочий процес `ci.yml` запускає обидві перевірки на кожному PR і після злиття в `main`. Назва перевірки: `Verify`.
+- До кожного випуску додається файл `SHA256SUMS`. Перевірка файлу, що ви завантажили: `sha256sum -c SHA256SUMS` (Linux) або `certutil -hashfile Podannya.html SHA256` (Windows) і порівняйте суму.
 - Гілки після злиття видаляє сам GitHub (налаштування «Automatically delete head branches»).
 
 ## Ліцензії
 
 - Код: MIT. Див. [LICENSE](LICENSE).
-- Шрифт e-Ukraine і стиль mod.gov.ua: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Файл шрифту в репозиторії немає.
+- Шрифт e-Ukraine і стиль mod.gov.ua не входять до MIT. Сайт mod.gov.ua підписує контент як «Attribution 4.0», але посилання веде на [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) (перевірено 18.12.2026). Тому CC BY 4.0 не застосовуємо. Файлу шрифту й матеріалів сайту в репозиторії немає.
 - Вбудовані бібліотеки: SheetJS (Apache-2.0), mgrs.js (MIT). Повний перелік — у [LICENSE](LICENSE).
+- Вбудована SheetJS збігається за SHA-256 з офіційною збіркою на cdn.sheetjs.com.
+- База 14 615 населених пунктів: джерело в історії репозиторію не збережене. Автор має уточнити джерело й ліцензію.
 
 Автор: bshumylo
