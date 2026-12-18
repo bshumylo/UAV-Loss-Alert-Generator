@@ -51,7 +51,9 @@ jobs:
         run: |
           # GitHub strips non-ASCII from asset names (-> default.html), so attach under a Latin name
           cp "Подання.html" Podannya.html
-          gh release create "${{ steps.ver.outputs.tag }}" Podannya.html \
+          # Контрольна сума SHA-256: перевірка цілісності завантаження (не захищає від підміни файлів у самому релізі)
+          sha256sum Podannya.html > SHA256SUMS
+          gh release create "${{ steps.ver.outputs.tag }}" Podannya.html SHA256SUMS \
             --target "${{ github.sha }}" \
             --title "v${{ steps.ver.outputs.tag }}" \
             --generate-notes \
